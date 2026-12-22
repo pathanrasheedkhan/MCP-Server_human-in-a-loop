@@ -13,6 +13,7 @@ import {
 import {
   registerApprovalTools,
 } from "./mcp/tools/approval.tools.js";
+import { registerExecutionTools } from "./mcp/tools/execution.tools.js";
 
 const server = new McpServer({
   name: "secureops-mcp",
@@ -22,6 +23,7 @@ const server = new McpServer({
 registerServiceTools(server);
 registerDeploymentTools(server);
 registerApprovalTools(server);
+registerExecutionTools(server);
 
 async function main() {
   const transport = new StdioServerTransport();
@@ -29,7 +31,7 @@ async function main() {
   await server.connect(transport);
 
   console.error("SecureOps MCP server running");
-  console.error("Registered 6 MCP tools");
+  console.error("Registered 8 MCP tools");
 }
 
 main().catch((error) => {
