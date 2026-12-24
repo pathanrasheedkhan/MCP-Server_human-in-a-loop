@@ -1,10 +1,14 @@
 
 import express from "express";
+import { extname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createAuthRouter } from "./auth.routes.js";
 import { createRequireReviewer, requireCsrf } from "../middleware/reviewer-auth.js";
 import { db } from "../../database/db.js";
 import { dashboardOrigin, isMutationMethod } from "../../config.js";
 type AppDatabase = typeof db;
+// The Docker image puts the dashboard build in dist/dashboard. It is absent in local development.
+const dashboardDir = fileURLToPath(new URL("../../dashboard", import.meta.url));
 import healthRoutes from "./health.routes.js";
 import { createApprovalRouter } from "./approval.routes.js";
 import { createExecutionRouter, createRequestExecutionRouter } from "./execution.routes.js";
@@ -41,6 +45,23 @@ app.use("/api/auth", createAuthRouter(database));
 app.use("/api/approvals", requireReviewer, requireCsrf, createApprovalRouter(database));
 app.use("/api/executions", requireReviewer, requireCsrf, createExecutionRouter(database));
 app.use("/api/requests", requireReviewer, requireCsrf, createRequestExecutionRouter(database));
+
+app.use(express.static(dashboardDir, { redirect: false }));
+
+// SPA fallback: only browser page requests outside the API and health check.
+app.use((req, res, next) => {
+  const isPageRequest = (req.method === "GET" || req.method === "HEAD")
+    && !/^\/(api|health)(\/|$)/i.test(req.path)
+    && !extname(req.path)
+    && req.accepts(["json", "html"]) === "html";
+  if (!isPageRequest) {
+    next();
+    return;
+  }
+  res.sendFile("index.html", { root: dashboardDir }, (error) => {
+    if (error && !res.headersSent) next();
+  });
+});
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Route not found" });

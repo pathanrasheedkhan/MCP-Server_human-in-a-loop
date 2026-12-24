@@ -1,3 +1,14 @@
+# No VITE_SECUREOPS_API_BASE_URL: the dashboard calls the API on its own origin.
+FROM node:22-bookworm-slim AS dashboard
+
+WORKDIR /dashboard
+
+COPY apps/dashboard/package.json apps/dashboard/package-lock.json ./
+RUN npm ci
+
+COPY apps/dashboard ./
+RUN npm run build
+
 FROM node:22-bookworm-slim AS build
 
 WORKDIR /app
@@ -23,6 +34,7 @@ COPY --from=build /app/drizzle.config.ts ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/drizzle ./drizzle
+COPY --from=dashboard /dashboard/dist ./dist/dashboard
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
