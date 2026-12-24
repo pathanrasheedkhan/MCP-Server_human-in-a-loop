@@ -287,6 +287,33 @@
   margin: 20px 0 24px;
 }
 
+.dashboard-view-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 1100px);
+  margin: 0 auto 26px;
+}
+
+.filter-button--audit {
+  --filter-border: #c4b5fd;
+  --filter-bg: #f5f3ff;
+  --filter-text: #5b21b6;
+}
+
+.filter-button--audit.is-active {
+  --filter-border: #6d28d9;
+  --filter-bg: #6d28d9;
+  --filter-text: #fff;
+}
+
+.approval-search {
+  margin: 0 0 20px;
+}
+
+.approval-search input { margin: 0; }
+
 .approval-filters {
   display: flex;
   flex-wrap: wrap;
@@ -477,6 +504,8 @@
   .filter-button--pending.is-active { --filter-bg: #854d0e; --filter-text: #fff; --filter-border: #fbbf24; }
   .filter-button--approved.is-active { --filter-bg: #166534; --filter-text: #fff; --filter-border: #4ade80; }
   .filter-button--rejected.is-active { --filter-bg: #991b1b; --filter-text: #fff; --filter-border: #f87171; }
+  .filter-button--audit { --filter-border: #6d28d9; --filter-bg: #2e1b4b; --filter-text: #c4b5fd; }
+  .filter-button--audit.is-active { --filter-border: #c4b5fd; --filter-bg: #6d28d9; --filter-text: #fff; }
   .request-fact, .request-meta > span, .decision-details > span { color: #e2e8f0; }
   .request-fact > span, .request-meta strong, .decision-details strong { color: #94a3b8; }
   .request-meta, .decision-details { border-top-color: #374151; }
@@ -491,9 +520,10 @@
   .dashboard-summary { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
   .summary-card { min-height: 102px; padding: 15px; }
   .summary-card__value { font-size: 36px; }
-  .approval-toolbar { align-items: stretch; flex-direction: column; }
-  .approval-toolbar input { width: 100%; max-width: none; }
-  .approval-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-view-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-view-nav .filter-button { width: 100%; }
+  .dashboard-view-nav .filter-button--audit { grid-column: 1 / -1; }
+  .approval-search input { width: 100%; max-width: none; }
   .request-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .request-fact--id { grid-column: 1 / -1; }
   .decision-actions { display: grid; grid-template-columns: 1fr 1fr; }

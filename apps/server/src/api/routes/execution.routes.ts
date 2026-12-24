@@ -1,5 +1,7 @@
 import { Router } from "express";
 import * as z from "zod/v4";
+import { db } from "../../database/db.js";
+type AppDatabase = typeof db;
 
 import { executeApprovedRequest, ExecutionRequestError } from "../../services/execution.service.js";
 import {
@@ -9,9 +11,10 @@ import {
 } from "../../services/execution.repository.js";
 import { getApprovalRequest } from "../../services/approval.service.js";
 
-const router = Router();
 const idSchema = z.string().uuid();
 
+export function createExecutionRouter(database: AppDatabase = db) {
+const router = Router();
 router.post("/:requestId", async (req, res) => {
   const parsed = idSchema.safeParse(req.params.requestId);
   if (!parsed.success) {
@@ -20,7 +23,7 @@ router.post("/:requestId", async (req, res) => {
   }
 
   try {
-    const execution = await executeApprovedRequest(parsed.data, "rest-api");
+    const execution = await executeApprovedRequest(parsed.data, "rest-api", database);
     res.status(execution.status === "RUNNING" ? 202 : 200).json({
       message: execution.status === "RUNNING"
         ? "Execution accepted or already running"
@@ -44,7 +47,7 @@ router.post("/:requestId", async (req, res) => {
 });
 
 router.get("/", (_req, res) => {
-  const executions = listExecutionRecords();
+  const executions = listExecutionRecords(database);
   res.json({ count: executions.length, executions });
 });
 
@@ -55,7 +58,7 @@ router.get("/:executionId", (req, res) => {
     return;
   }
 
-  const execution = getExecutionById(parsed.data);
+  const execution = getExecutionById(parsed.data, database);
   if (!execution) {
     res.status(404).json({ error: "Execution not found" });
     return;
@@ -64,9 +67,13 @@ router.get("/:executionId", (req, res) => {
   res.json(execution);
 });
 
-export default router;
+return router;
+}
 
-export const requestExecutionRouter = Router();
+export default createExecutionRouter();
+
+export function createRequestExecutionRouter(database: AppDatabase = db) {
+const requestExecutionRouter = Router();
 requestExecutionRouter.get("/:requestId/execution", (req, res) => {
   const parsed = idSchema.safeParse(req.params.requestId);
   if (!parsed.success) {
@@ -74,13 +81,13 @@ requestExecutionRouter.get("/:requestId/execution", (req, res) => {
     return;
   }
 
-  const request = getApprovalRequest(parsed.data);
+  const request = getApprovalRequest(parsed.data, database);
   if (!request) {
     res.status(404).json({ error: "Approval request not found" });
     return;
   }
 
-  const execution = getExecutionByRequestId(parsed.data);
+  const execution = getExecutionByRequestId(parsed.data, database);
   if (!execution) {
     res.status(404).json({ error: "No execution found for this request" });
     return;
@@ -88,3 +95,7 @@ requestExecutionRouter.get("/:requestId/execution", (req, res) => {
 
   res.json(execution);
 });
+return requestExecutionRouter;
+}
+
+export const requestExecutionRouter = createRequestExecutionRouter();

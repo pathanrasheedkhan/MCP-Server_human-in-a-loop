@@ -17,7 +17,6 @@ export async function getApprovals(): Promise<ApprovalListResponse> {
 export async function decideApproval(
   id: string,
   decision: "APPROVED" | "REJECTED",
-  reviewerId: string,
   reason: string
 ): Promise<ApprovalRequest> {
   const response = await fetch(`/api/approvals/${id}/decision`, {
@@ -27,7 +26,6 @@ export async function decideApproval(
     },
     body: JSON.stringify({
       decision,
-      reviewerId,
       reason,
     }),
   });

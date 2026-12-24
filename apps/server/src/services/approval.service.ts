@@ -3,10 +3,13 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 
 import { db } from "../database/db.js";
+type AppDatabase = typeof db;
+
 import {
   approvals,
   auditLogs,
 } from "../database/schema.js";
+
 
 export type ApprovalAction =
   | "CREATE_DEPLOYMENT"
@@ -19,9 +22,10 @@ export type ApprovalDecision =
 
 export function createApprovalRequest(
   action: ApprovalAction,
-  details: Record<string, string>
+  details: Record<string, string>,
+  database: AppDatabase = db
 ) {
-  return db.transaction((tx) => {
+  return database.transaction((tx) => {
     const id = randomUUID();
     const now = new Date();
 
@@ -55,8 +59,8 @@ export function createApprovalRequest(
   });
 }
 
-export function getApprovalRequest(id: string) {
-  const request = db
+export function getApprovalRequest(id: string, database: AppDatabase = db) {
+  const request = database
     .select()
     .from(approvals)
     .where(eq(approvals.id, id))
@@ -72,8 +76,8 @@ export function getApprovalRequest(id: string) {
 //     .from(approvals)
 //     .orderBy(desc(approvals.createdAt));
 // }
-export function listApprovalRequests() {
-  return db
+export function listApprovalRequests(database: AppDatabase = db) {
+  return  database
     .select()
     .from(approvals)
     .orderBy(desc(approvals.createdAt))
@@ -84,9 +88,11 @@ export function decideApprovalRequest(
   id: string,
   decision: ApprovalDecision,
   reviewerId: string,
-  reason: string
+  reason: string,
+  database: AppDatabase = db
+
 ) {
-  return db.transaction((tx) => {
+  return database.transaction((tx) => {
     const now = new Date();
 
     // Only a pending request can receive a decision.

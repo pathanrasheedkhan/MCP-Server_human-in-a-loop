@@ -10,7 +10,8 @@ import type {
 import type { AuditLog } from "./types/audit";
 import type { ExecutionRecord, ExecutionStatus } from "./types/execution";
 
-type Filter = "ALL" | ApprovalStatus;
+type ApprovalView = "ALL" | ApprovalStatus;
+type DashboardView = ApprovalView | "AUDIT_HISTORY";
 
 function App() {
   const [approvalRequests, setApprovalRequests] = useState<ApprovalRequest[]>([]);
@@ -30,7 +31,7 @@ function App() {
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("ALL");
+  const [activeView, setActiveView] = useState<DashboardView>("ALL");
   const [searchTerm, setSearchTerm] = useState("");
 
   async function fetchApprovals(showLoading = true) {
@@ -144,7 +145,6 @@ function App() {
       const updatedApproval = await decideApproval(
         id,
         decision,
-        "local-reviewer",
         reason
       );
 
@@ -156,6 +156,7 @@ function App() {
         )
       );
       setActionMessage(`Request ${decision.toLowerCase()} successfully.`);
+      void fetchAuditLogs();
 
       setReasons((current) => ({
         ...current,
@@ -265,7 +266,7 @@ function App() {
   const normalizedSearch = searchTerm.trim().toLowerCase();
   const filteredRequests = approvalRequests.filter((request) => {
     const normalizedStatus = request.status.toUpperCase();
-    const matchesStatus = filter === "ALL" || normalizedStatus === filter;
+    const matchesStatus = activeView === "ALL" || activeView === "AUDIT_HISTORY" || normalizedStatus === activeView;
     const matchesSearch = [request.id, request.action, request.details]
       .some((value) => value.toLowerCase().includes(normalizedSearch));
     return matchesStatus && matchesSearch;
@@ -305,7 +306,7 @@ function App() {
 
       {/* Summary cards */}
       <section className="dashboard-summary" style={styles.summaryGrid} aria-label="Approval status summary">
-        {(["ALL", "PENDING", "APPROVED", "REJECTED"] as Filter[]).map(
+        {(["ALL", "PENDING", "APPROVED", "REJECTED"] as ApprovalView[]).map(
           (status) => (
             <div
               key={status}
@@ -318,7 +319,41 @@ function App() {
         )}
       </section>
 
-      <section className="dashboard-section approval-section" style={styles.content}>
+      <nav className="dashboard-view-nav" role="tablist" aria-label="Dashboard views">
+        {(["ALL", "PENDING", "APPROVED", "REJECTED"] as ApprovalView[]).map((view) => (
+          <button
+            key={view}
+            id={`tab-${view.toLowerCase()}`}
+            type="button"
+            role="tab"
+            aria-selected={activeView === view}
+            aria-controls="approval-panel"
+            className={`filter-button filter-button--${view.toLowerCase()}${activeView === view ? " is-active" : ""}`}
+            onClick={() => setActiveView(view)}
+          >
+            <span>{view}</span>
+            <span className="filter-button__count">{counts[view]}</span>
+          </button>
+        ))}
+        <button
+          id="tab-audit-history"
+          type="button"
+          role="tab"
+          aria-selected={activeView === "AUDIT_HISTORY"}
+          aria-controls="audit-panel"
+          className={`filter-button filter-button--audit${activeView === "AUDIT_HISTORY" ? " is-active" : ""}`}
+          onClick={() => setActiveView("AUDIT_HISTORY")}
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 3a7 7 0 1 1-6.2 3.8M3 3v4h4" />
+            <path d="M10 6v4l2.5 1.5" />
+          </svg>
+          <span>AUDIT HISTORY</span>
+          <span className="filter-button__count">{auditLogs.length}</span>
+        </button>
+      </nav>
+
+      {activeView !== "AUDIT_HISTORY" && <section id="approval-panel" role="tabpanel" aria-labelledby={`tab-${activeView.toLowerCase()}`} className="dashboard-section approval-section" style={styles.content}>
         <div style={styles.sectionHeader}>
           <div>
             <h2>Approval Requests</h2>
@@ -327,21 +362,7 @@ function App() {
           <span>{filteredRequests.length} of {approvalRequests.length} requests</span>
         </div>
 
-        <div className="approval-toolbar">
-          <div className="approval-filters" role="group" aria-label="Filter approval requests by status">
-            {(["ALL", "PENDING", "APPROVED", "REJECTED"] as Filter[]).map((status) => (
-              <button
-                key={status}
-                type="button"
-                className={`filter-button filter-button--${status.toLowerCase()}${filter === status ? " is-active" : ""}`}
-                aria-pressed={filter === status}
-                onClick={() => setFilter(status)}
-              >
-                <span>{status}</span>
-                <span className="filter-button__count">{counts[status]}</span>
-              </button>
-            ))}
-          </div>
+        <div className="approval-search">
           <input
             type="search"
             placeholder="Search service, action, or request ID..."
@@ -358,9 +379,9 @@ function App() {
           <p style={styles.empty}>
             {normalizedSearch
               ? "No approval requests match your search and filter."
-              : filter === "ALL"
+              : activeView === "ALL"
                 ? "No approval requests found."
-                : `No ${filter.toLowerCase()} requests found.`}
+                : `No ${activeView.toLowerCase()} requests found.`}
           </p>
         ) : filteredRequests.map((request) => {
           const requestDetails = (() => {
@@ -445,9 +466,9 @@ function App() {
             </article>
           );
         })}
-      </section>
+      </section>}
 
-      <section className="dashboard-section audit-section" style={styles.content}>
+      {activeView === "AUDIT_HISTORY" && <section id="audit-panel" role="tabpanel" aria-labelledby="tab-audit-history" className="dashboard-section audit-section" style={styles.content}>
         <div style={styles.sectionHeader}>
           <div>
             <h2>Audit History</h2>
@@ -489,9 +510,9 @@ function App() {
             </article>
           );
         })}
-      </section>
+      </section>}
 
-      <section className="dashboard-section execution-section" style={styles.content}>
+      {activeView !== "AUDIT_HISTORY" && <section className="dashboard-section execution-section" style={styles.content}>
         <div style={styles.sectionHeader}>
           <div>
             <h2>Execution Status</h2>
@@ -545,7 +566,7 @@ function App() {
               </article>
             );
           })}
-      </section>
+      </section>}
     </div>
   );
 }

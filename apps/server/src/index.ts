@@ -15,9 +15,13 @@ import {
 } from "./mcp/tools/approval.tools.js";
 import { registerExecutionTools } from "./mcp/tools/execution.tools.js";
 
+// const server = new McpServer({
+//   name: "secureops-mcp",
+//   version: "1.0.0",
+// });
 const server = new McpServer({
-  name: "secureops-mcp",
-  version: "1.0.0",
+  name: "local-infrastructure-simulator",
+  version: "1.0.0"
 });
 
 registerServiceTools(server);
