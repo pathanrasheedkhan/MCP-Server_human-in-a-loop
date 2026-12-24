@@ -5,3 +5,7 @@ __pycache__/
 *.db-*
 *.db.*
 .env
+.env.*
+!.env.example
+dist/
+apps/dashboard/dist/

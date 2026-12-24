@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { getApprovals, decideApproval } from "./api/approvals";
 import { getAuditLogs } from "./api/audit";
 import { getExecutions, startExecution } from "./api/executions";
+import { getSession, login, logout } from "./api/auth";
 import type {
   ApprovalRequest,
   ApprovalStatus,
@@ -14,6 +15,12 @@ type ApprovalView = "ALL" | ApprovalStatus;
 type DashboardView = ApprovalView | "AUDIT_HISTORY";
 
 function App() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
   const [approvalRequests, setApprovalRequests] = useState<ApprovalRequest[]>([]);
   const approvalFetchVersion = useRef(0);
   const [loading, setLoading] = useState(true);
@@ -173,20 +180,36 @@ function App() {
 
   // Automatically refresh requests every 5 seconds.
   useEffect(() => {
-    fetchApprovals();
-    fetchAuditLogs();
-    fetchExecutions();
-
-    const intervalId = window.setInterval(() => {
-      fetchApprovals(false);
-      fetchAuditLogs();
-      fetchExecutions();
-    }, 5000);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
+    let intervalId: number | undefined;
+    void getSession().then((session) => {
+      if (session) {
+        setAuthenticated(true);
+        fetchApprovals(); fetchAuditLogs(); fetchExecutions();
+        intervalId = window.setInterval(() => { fetchApprovals(false); fetchAuditLogs(); fetchExecutions(); }, 5000);
+      }
+    }).catch((err) => setLoginError(err instanceof Error ? err.message : "Unable to check session"))
+      .finally(() => setAuthReady(true));
+    return () => { if (intervalId !== undefined) window.clearInterval(intervalId); };
   }, []);
+
+  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setLoginBusy(true); setLoginError("");
+    try {
+      await login(username, password); setAuthenticated(true); setPassword("");
+      fetchApprovals(); fetchAuditLogs(); fetchExecutions();
+    } catch (err) { setLoginError(err instanceof Error ? err.message : "Login failed"); }
+    finally { setLoginBusy(false); setAuthReady(true); }
+  }
+
+  async function handleLogout() {
+    try {
+      await logout();
+      setAuthenticated(false);
+      setAuthReady(true);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Logout failed");
+    }
+  }
 
   const executionsByRequest = new Map(
     executions.map((execution) => [execution.requestId, execution])
@@ -272,9 +295,19 @@ function App() {
     return matchesStatus && matchesSearch;
   });
 
-  if (loading) {
+  if (!authReady || (authenticated && loading)) {
     return <div style={styles.center}>Loading SecureOps...</div>;
   }
+
+  if (!authenticated) return <main style={styles.center}>
+    <h1>SecureOps reviewer sign in</h1>
+    <form onSubmit={handleLogin} style={{ display: "grid", gap: 12, width: 280, margin: "20px auto" }}>
+      <label>Reviewer ID<input autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
+      <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+      {loginError && <p role="alert">{loginError}</p>}
+      <button disabled={loginBusy}>{loginBusy ? "Signing in..." : "Sign in"}</button>
+    </form>
+  </main>;
 
   if (error) {
     return (
@@ -302,6 +335,7 @@ function App() {
         >
           Refresh
         </button>
+        <button style={styles.refreshButton} onClick={() => { void handleLogout(); }}>Sign out</button>
       </header>
 
       {/* Summary cards */}

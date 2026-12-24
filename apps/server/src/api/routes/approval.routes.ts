@@ -1,4 +1,3 @@
-import { requireReviewer } from "../middleware/reviewer-auth.js";
 import { Router } from "express";
 import { db } from "../../database/db.js";
 type AppDatabase = typeof db;
@@ -55,7 +54,7 @@ router.get("/:id", (req, res) => {
 });
 
 // APPROVE or REJECT a request
-router.post("/:id/decision", requireReviewer, (req, res) => {
+router.post("/:id/decision", (req, res) => {
   if (!req.reviewer) {
     res.status(401).json({ error: "Reviewer authentication required" });
     return;

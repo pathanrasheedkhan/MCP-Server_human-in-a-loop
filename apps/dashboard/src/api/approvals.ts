@@ -3,9 +3,10 @@ import type {
   ApprovalListResponse,
   ApprovalRequest,
 } from "../types/approval";
+import { apiFetch } from "./client";
 
 export async function getApprovals(): Promise<ApprovalListResponse> {
-  const response = await fetch("/api/approvals");
+  const response = await apiFetch("/api/approvals");
 
   if (!response.ok) {
     throw new Error("Failed to fetch approval requests");
@@ -19,7 +20,7 @@ export async function decideApproval(
   decision: "APPROVED" | "REJECTED",
   reason: string
 ): Promise<ApprovalRequest> {
-  const response = await fetch(`/api/approvals/${id}/decision`, {
+  const response = await apiFetch(`/api/approvals/${id}/decision`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

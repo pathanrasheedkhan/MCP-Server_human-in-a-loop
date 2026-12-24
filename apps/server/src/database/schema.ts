@@ -104,3 +104,14 @@ export const executions = sqliteTable(
     ),
   ]
 );
+
+export const reviewerSessions = sqliteTable(
+  "reviewer_sessions",
+  {
+    id: text("id").primaryKey(),
+    reviewerId: text("reviewer_id").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+    revokedAt: integer("revoked_at"),
+  },
+  (table) => [index("reviewer_sessions_expiry_idx").on(table.expiresAt)]
+);

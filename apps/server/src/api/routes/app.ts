@@ -1,6 +1,9 @@
 
 import express from "express";
+import { createAuthRouter } from "./auth.routes.js";
+import { createRequireReviewer, requireCsrf } from "../middleware/reviewer-auth.js";
 import { db } from "../../database/db.js";
+import { dashboardOrigin, isMutationMethod } from "../../config.js";
 type AppDatabase = typeof db;
 import healthRoutes from "./health.routes.js";
 import { createApprovalRouter } from "./approval.routes.js";
@@ -11,10 +14,33 @@ const app = express();
 
 app.use(express.json());
 
+const allowedOrigin = dashboardOrigin();
+app.use((req, res, next) => {
+  const origin = req.get("Origin");
+  if (origin === allowedOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-CSRF-Token");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  }
+  if (req.method === "OPTIONS") {
+    res.sendStatus(origin === allowedOrigin ? 204 : 403);
+    return;
+  }
+  if (isMutationMethod(req.method) && origin !== allowedOrigin) {
+    res.status(403).json({ error: "Trusted Origin required" });
+    return;
+  }
+  next();
+});
+
 app.use("/health", healthRoutes);
-app.use("/api/approvals", createApprovalRouter(database));
-app.use("/api/executions", createExecutionRouter(database));
-app.use("/api/requests", createRequestExecutionRouter(database));
+const requireReviewer = createRequireReviewer(database);
+app.use("/api/auth", createAuthRouter(database));
+app.use("/api/approvals", requireReviewer, requireCsrf, createApprovalRouter(database));
+app.use("/api/executions", requireReviewer, requireCsrf, createExecutionRouter(database));
+app.use("/api/requests", requireReviewer, requireCsrf, createRequestExecutionRouter(database));
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Route not found" });

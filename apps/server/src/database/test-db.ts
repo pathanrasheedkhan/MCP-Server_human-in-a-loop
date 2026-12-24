@@ -51,4 +51,12 @@ testSqlite.exec(`
   CREATE UNIQUE INDEX executions_request_id_unique
   ON executions(request_id);
   CREATE INDEX executions_status_idx ON executions(status);
+
+  CREATE TABLE reviewer_sessions (
+    id TEXT PRIMARY KEY,
+    reviewer_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    revoked_at INTEGER
+  );
+  CREATE INDEX reviewer_sessions_expiry_idx ON reviewer_sessions(expires_at);
 `);

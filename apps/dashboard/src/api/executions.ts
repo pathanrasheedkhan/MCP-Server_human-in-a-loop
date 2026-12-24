@@ -2,9 +2,10 @@ import type {
   ExecutionListResponse,
   ExecutionStartResponse,
 } from "../types/execution";
+import { apiFetch } from "./client";
 
 export async function getExecutions(): Promise<ExecutionListResponse> {
-  const response = await fetch("/api/executions");
+  const response = await apiFetch("/api/executions");
   const data = await response.json();
 
   if (!response.ok) {
@@ -17,7 +18,7 @@ export async function getExecutions(): Promise<ExecutionListResponse> {
 export async function startExecution(
   requestId: string
 ): Promise<ExecutionStartResponse> {
-  const response = await fetch(`/api/executions/${requestId}`, {
+  const response = await apiFetch(`/api/executions/${requestId}`, {
     method: "POST",
   });
   const data = await response.json();

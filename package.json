@@ -9,6 +9,9 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "dev:api": "tsx apps/server/src/api.ts",
+    "build:api": "tsc --noEmit false",
+    "start": "node dist/api.js",
+    "start:api": "npm run build:api && npm run db:migrate && npm start",
     "test:watch": "vitest"
   },
   "keywords": [],
