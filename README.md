@@ -1,3 +1,52 @@
+## Running SecureOps MCP Server Locally
+
+### 1. Clone the Repository
+
+Clone the SecureOps MCP repository and navigate into the project directory:
+
+```bash
+git clone <your-repository-url>
+cd secureops-mcp
+```
+
+### 2. Start the Services
+
+Open **three separate terminal windows** in the project directory and run one command in each terminal.
+
+**Terminal 1 – MCP Server**
+```bash
+npm run dev:server
+```
+
+**Terminal 2 – Backend API**
+```bash
+npm.cmd run dev:api
+```
+
+**Terminal 3 – Frontend Dashboard**
+```bash
+npm run dev
+```
+
+Keep all three terminals running while using the application.
+
+### 3. Connect SecureOps MCP to ChatGPT
+
+Configure the local MCP server in ChatGPT:
+
+1. Open ChatGPT **Settings**.
+2. Navigate to the **Apps / Plugins** section and find the MCP server configuration option.
+3. Add a new MCP server.
+4. Set the server location to your local clone of the `secureops-mcp` repository.
+5. Select **STDIO** as the connection type.
+6. Leave the environment variables blank unless your configuration requires them.
+7. Save the configuration.
+
+### 4. Use SecureOps with ChatGPT
+
+Once configured and connected, ChatGPT can access the tools exposed by your local SecureOps MCP server.
+
+You can then interact with SecureOps through ChatGPT while the local services are running.
 # SecureOps MCP
 
 SecureOps is a human-in-the-loop execution simulator. Its REST API records approval decisions and simulated execution outcomes; it does not deploy to real cloud infrastructure.
