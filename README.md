@@ -1,3 +1,9 @@
+# SecureOps – Human-in-the-Loop MCP Server
+
+[![M8ven Score](https://m8ven.ai/badge/mcp/pathanrasheedkhan-mcp-server-human-in-a-loop-23xsym?v=50a47533e3db35cc4f37588c2f06e7bd)](https://m8ven.ai/mcp/pathanrasheedkhan-mcp-server-human-in-a-loop-23xsym?s=readme)
+
+
+
 ## Requestid = Met1121218
 ## password = met1121218met1121218
 
